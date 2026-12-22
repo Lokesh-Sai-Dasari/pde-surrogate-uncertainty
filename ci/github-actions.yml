@@ -1,0 +1,29 @@
+# Copy this file to .github/workflows/ci.yml to enable it on GitHub.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install (CPU-only PyTorch keeps the download small)
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+      - name: Unit tests
+        run: pytest -q
+      - name: Smoke run (every stage, tiny sizes)
+        run: python run.py --smoke
+      - name: Check that the smoke run wrote its outputs
+        run: |
+          test -f out/metrics.json
+          test -f out/RESULTS.md
+          ls out/*.png
